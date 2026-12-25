@@ -2,6 +2,7 @@
 <html lang="ro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Echipa Media</title>
+<link rel="manifest" href="/manifest.json">
 <meta name="claude:search" content="Planificator în română pentru echipa media a unei biserici: programări pe slujbe, membri pentru laudă și închinare, sunet și live, confirmări și liste de verificare.">
 <style>
 :root{box-sizing:border-box;--bg:#f6f5f2;--card:#fff;--tx:#1d1c22;--mu:#6b6975;--ln:#dddbe3;--ac:#4b3fbf;--on:#fff;--ok:#1f7a45;--no:#b3362f;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -42,7 +43,7 @@ button.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;p
 <h1>Echipa Media<small>Laudă · Sunet · Live</small></h1>
 <nav id="nav"></nav><p class="mu" id="msg">Se încarcă…</p>
 
-<div id="next"></div><details class="card" id="prof"><summary id="ps">Profilul meu</summary><div class="row" style="margin-top:8px"><input id="pn" placeholder="Numele tău" style="flex:1 1 100%"><select id="pt" aria-label="Echipa mea"></select><button class="pri" id="pb" disabled>Salvează profilul</button></div><p class="mu" id="pm"></p></details>
+<div id="next"></div><button id="push" style="width:100%;margin-top:12px">🔔 Permite notificări</button><p class="mu" id="pmsg"></p><details class="card" id="prof"><summary id="ps">Profilul meu</summary><div class="row" style="margin-top:8px"><input id="pn" placeholder="Numele tău" style="flex:1 1 100%"><select id="pt" aria-label="Echipa mea"></select><button class="pri" id="pb" disabled>Salvează profilul</button></div><p class="mu" id="pm"></p></details>
 <section id="p0">
 <div class="card row adm" hidden><input id="et" placeholder="Slujbă (ex. Duminică dimineața)" style="flex:1 1 100%"><input id="ed" type="date" aria-label="Data"><input id="eh" type="time" value="10:00" aria-label="Ora"><button class="pri" id="ea">Adaugă</button></div>
 <p class="mu adm" hidden>Apasă pe un nume ca să îl programezi (●) sau să îl scoți. ✓ vine, ✗ nu vine.</p>
@@ -116,6 +117,7 @@ function draw(){
   {const miss=Object.entries(D.members).filter(m=>!D.rsvp[m[0]]?.[id]).map(m=>m[1].name);
    if(miss.length&&Object.keys(D.members).length){const dm=el("details");dm.open=!!open[id+"miss"];dm.ontoggle=()=>open[id+"miss"]=dm.open;
     dm.append(el("summary","⏳ Nu au răspuns încă ("+miss.length+")","mu"),el("p",miss.join(", ")));c.append(dm)}}
+  if(admin){const nb=el("button","🔔 Trimite notificare","pri",()=>notify(e));nb.style.marginTop="10px";c.append(nb)}
   if(me&&can){const a=D.rsvp[uid]?.[id],r=el("div",null,"row");r.style.marginTop="10px";
    r.append(el("strong","Tu:"),el("button","✓ Vin",a==="y"?"s2":"",()=>answer(id,"y")),el("button","✗ Nu vin",a==="n"?"s3":"",()=>answer(id,"n")));c.append(r)}
   for(const[k,name]of Object.entries(T)){
@@ -155,6 +157,19 @@ const buttons=[$("ma"),$("ea")];buttons.forEach(b=>b.disabled=true);
 const SUPABASE_URL="https://tobnwuzdoxvgnstjlkcl.supabase.co";
 const SUPABASE_KEY="sb_publishable_0PFCOoLTXg4rxx6sLGesiw_cMXT0fid";
 const listeners={};
+const VAPID_PUBLIC="BF5ft2Pq4-dWqtB5Ni2b-3wUnNPTZqkn5g25AXSbq7zAg5-XULY11KM4YrMmkFxH-vY4OXffaybW2xoovjKRVDU";
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
+$("push").onclick=async()=>{const m=$("pmsg");
+ if(!("PushManager" in window)){m.textContent="Pe iPhone: adaugă întâi aplicația pe ecranul principal și deschide-o din iconiță.";return}
+ try{if(await Notification.requestPermission()!=="granted"){m.textContent="Notificările sunt blocate. Permite-le din setările telefonului.";return}
+  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VAPID_PUBLIC});
+  const{error}=await window.sb.from("push_subs").upsert({endpoint:sub.endpoint,uid,sub:sub.toJSON()});if(error)throw error;
+  m.textContent="Notificările sunt active pe acest telefon ✓"}catch(e){m.textContent="Nu am putut activa notificările."}};
+async function notify(e){
+ const{data:{session}}=await window.sb.auth.getSession();
+ try{const x=await fetch("/api/notify",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},
+   body:JSON.stringify({title:e.title,body:new Date(e.date+"T12:00").toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"})+", ora "+e.time+". "+(e.note||"Confirmă în aplicație: Vin / Nu vin.")})});
+  if(!x.ok)throw 0;alert("Notificare trimisă pe "+(await x.json()).sent+" dispozitive.")}catch(err){alert("Notificarea nu s-a putut trimite.")}}
 async function start(sb){
  async function load(){
   let rows=[];
@@ -166,6 +181,7 @@ async function start(sb){
    set:async v=>check(await sb.from("docs").upsert({col,id,data:v}).select()),
    delete:async()=>check(await sb.from("docs").delete().match({col,id}).select())}},
   collection:c=>({onSnapshot:f=>listeners[c]=f})};
+ window.sb=sb;
  admin=!!(await sb.rpc("is_admin")).data;
  document.querySelectorAll(".adm").forEach(x=>x.hidden=!admin);
  buttons.forEach(x=>x.disabled=false);$("msg").textContent="";
