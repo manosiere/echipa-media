@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Echipa Media</title>
+<meta name="claude:search" content="Planificator în română pentru echipa media a unei biserici: programări pe slujbe, membri pentru laudă și închinare, sunet și live, confirmări și liste de verificare.">
+<style>
+:root{box-sizing:border-box;--bg:#f6f5f2;--card:#fff;--tx:#1d1c22;--mu:#6b6975;--ln:#dddbe3;--ac:#4b3fbf;--on:#fff;--ok:#1f7a45;--no:#b3362f;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141318;--card:#1f1e26;--tx:#eeedf3;--mu:#a5a2b2;--ln:#36343f;--ac:#a89cff;--on:#16131f;--ok:#69d394;--no:#ff8b83;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141318;--card:#1f1e26;--tx:#eeedf3;--mu:#a5a2b2;--ln:#36343f;--ac:#a89cff;--on:#16131f;--ok:#69d394;--no:#ff8b83;color-scheme:dark}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{font-size:1.4rem;margin:4px 0 12px}h2{font-size:1.05rem;margin:0}h3{font-size:.9rem;color:var(--mu);margin:14px 0 6px}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:9px 12px;min-width:0}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.75}[hidden]{display:none!important}.pri{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-top:12px}
+.s1{border-color:var(--ac)}.s2{border-color:var(--ok);color:var(--ok)}.s3{border-color:var(--no);color:var(--no)}
+.mu{color:var(--mu);font-size:.9rem}label.c{display:flex;gap:10px;padding:6px 0}input[type=checkbox]{width:20px;height:20px}
+:root,:root:not([data-theme=light]),:root[data-theme=dark]{--bg:#fdf9f0;--card:#fff;--tx:#33291a;--mu:#736650;--ln:#ecdfc0;--ac:#8c6410;--on:#fff;--ok:#1f7a45;--no:#b3362f;color-scheme:light}
+h1{text-align:center;padding:22px 12px;border-radius:18px;background:linear-gradient(135deg,#fff3cf,#e9c56a);color:#3d2c05}
+nav button{flex:1;border-radius:999px}
+.card{border-radius:18px;box-shadow:0 4px 14px rgba(140,100,16,.12)}
+.card h2{color:var(--ac)}
+button,input,select{border-radius:12px}
+</style></head><body><main id="login" hidden><h1>🎛️ Echipa Media</h1><div class="card row"><input id="le" type="email" placeholder="Email" autocomplete="username" style="flex:1 1 100%"><input id="lp" type="password" placeholder="Parola" autocomplete="current-password" style="flex:1 1 100%"><button class="pri" id="lb">Intră</button></div><p class="mu" id="lm"></p></main>
+<main id="app" hidden>
+<h1>🎛️ Echipa Media</h1>
+<nav id="nav"></nav><p class="mu" id="msg">Se încarcă…</p>
+
+<div class="card"><h2>Profilul meu</h2><div class="row" style="margin-top:8px"><input id="pn" placeholder="Numele tău" style="flex:1 1 100%"><select id="pt" aria-label="Echipa mea"></select><button class="pri" id="pb" disabled>Salvează profilul</button></div><p class="mu" id="pm"></p></div>
+<section id="p0">
+<div class="card row adm" hidden><input id="et" placeholder="Slujbă (ex. Duminică dimineața)" style="flex:1 1 100%"><input id="ed" type="date" aria-label="Data"><input id="eh" type="time" value="10:00" aria-label="Ora"><button class="pri" id="ea">Adaugă</button></div>
+<p class="mu adm" hidden>Apasă pe un nume ca să îl programezi (●) sau să îl scoți. ✓ vine, ✗ nu vine.</p>
+<div id="events"></div></section>
+
+<section id="p1" hidden>
+<div class="card row adm" hidden><input id="mn" placeholder="Nume" style="flex:1 1 100%"><select id="mt" aria-label="Echipa"></select><button class="pri" id="ma">Adaugă membru</button></div>
+<div id="members"></div></section>
+<section id="p2" hidden><div class="card"><div id="chat" style="height:50vh;overflow-y:auto;overflow-wrap:anywhere"></div>
+<div class="row" style="margin-top:10px"><input id="ct" maxlength="500" placeholder="Scrie un mesaj" style="flex:1"><button class="pri" id="cb" disabled>Trimite</button></div><p class="mu" id="cm"></p></div></section>
+<p><button id="out">Ieși din cont</button></p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const T={l:"🎵 Laudă și închinare",s:"🎚️ Sunet",v:"📹 Live"};
+const L={l:["Lista de cântări primită","Instrumente acordate","Microfoane și monitoare verificate","Repetiție făcută"],
+s:["Mixer pornit și scena încărcată","Baterii la microfoane","Soundcheck făcut","Totul oprit la final"],
+v:["Camere și baterii pregătite","Internet verificat","Sunet testat pe stream","Titlu și link live publicate","Înregistrare salvată"]};
+const D={events:{},members:{},assign:{},checks:{},rsvp:{},chat:{}};let db=null,open={},uid=null,ready={},filled=false;
+const $=i=>document.getElementById(i);
+function el(tag,text,cls,fn){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
+const fail=()=>$("msg").textContent="Nu s-a putut salva. Probabil ai doar drept de vizualizare.";
+async function put(c,id,val){
+ if(!db){if(val)D[c][id]=val;else delete D[c][id];draw();return true}
+ try{const r=db.doc(c+"/"+id);await(val?r.set(val):r.delete());return true}catch(e){fail();return false}}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function del(fn){let armed=false;const b=el("button","Șterge","mu",()=>{if(armed)return fn();armed=true;b.textContent="Sigur ștergi?"});return b}
+function answer(id,v){return put("rsvp",uid,{...D.rsvp[uid],[id]:v})}
+function drawChat(){
+ const box=$("chat"),low=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.textContent="";
+ const all=Object.entries(D.chat).flatMap(([u,d])=>(d.list||[]).map(m=>({...m,u}))).sort((a,b)=>a.at-b.at);
+ if(!all.length)box.append(el("p","Niciun mesaj încă.","mu"));
+ for(const m of all){const d=el("div");d.style.marginBottom="10px";
+  d.append(el("div",(D.members[m.u]?.name||"Fără profil")+" · "+new Date(m.at).toLocaleString("ro-RO",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),"mu"),el("div",m.text));box.append(d)}
+ if(low)box.scrollTop=box.scrollHeight;
+ const ok=D.members[uid]&&(!db||ready.chat);$("cb").disabled=!ok||sending;
+ $("cm").textContent=ok?"":"Salvează-ți profilul ca să poți scrie."}
+let sending=false,admin=false;
+async function send(){
+ const t=$("ct").value.trim();if(!t||$("cb").disabled)return;
+ sending=true;$("cb").disabled=true;
+ const ok=await put("chat",uid,{list:[...(D.chat[uid]?.list||[]),{text:t,at:Date.now()}].slice(-50)});
+ sending=false;if(ok)$("ct").value="";drawChat()}
+function draw(){
+ drawChat();
+ const me=D.members[uid],can=uid&&(!db||(ready.members&&ready.rsvp));
+ $("pb").disabled=!can;
+ if(me&&!filled){filled=true;$("pn").value=me.name;$("pt").value=me.team}
+ $("pm").textContent=me?"Profil salvat ✓":can?"Completează profilul ca să poți răspunde.":"";
+ const ev=$("events");ev.textContent="";
+ const list=Object.entries(D.events).sort((a,b)=>(a[1].date+a[1].time).localeCompare(b[1].date+b[1].time));
+ if(!list.length)ev.append(el("p","Nicio slujbă încă.","mu"));
+ for(const[id,e]of list){
+  const c=el("div",null,"card");
+  const d=new Date(e.date+"T12:00").toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long"});
+  c.append(el("h2",e.title),el("div",d+", ora "+e.time,"mu"));
+  if(me&&can){const a=D.rsvp[uid]?.[id],r=el("div",null,"row");r.style.marginTop="10px";
+   r.append(el("strong","Tu:"),el("button","✓ Vin",a==="y"?"s2":"",()=>answer(id,"y")),el("button","✗ Nu vin",a==="n"?"s3":"",()=>answer(id,"n")));c.append(r)}
+  for(const[k,name]of Object.entries(T)){
+   c.append(el("h3",name));const r=el("div",null,"row");
+   const ms=Object.entries(D.members).filter(m=>m[1].team===k);
+   if(!ms.length)r.append(el("span","Niciun membru","mu"));
+   for(const[mid,m]of ms){const key=id+"_"+mid,s=D.assign[key]?.s||0;
+    const a=D.rsvp[mid]?.[id]||(s===2?"y":s===3?"n":"");
+    r.append(el("button",(s?"● ":"")+m.name+(a==="y"?" ✓":a==="n"?" ✗":""),a==="y"?"s2":a==="n"?"s3":s?"s1":"",()=>put("assign",key,s?null:{s:1})));r.lastChild.disabled=!admin}
+   c.append(r);
+   const det=el("details"),ok=L[k].filter((_,i)=>D.checks[id+"_"+k+i]).length;
+   det.open=!!open[id+k];det.ontoggle=()=>open[id+k]=det.open;
+   det.append(el("summary",`Listă de verificare ${ok}/${L[k].length}`,"mu"));
+   L[k].forEach((t,i)=>{const key=id+"_"+k+i,lb=el("label",null,"c"),x=el("input");x.type="checkbox";x.checked=!!D.checks[key];
+    x.onchange=()=>put("checks",key,x.checked?{d:true}:null);lb.append(x,el("span",t));det.append(lb)});
+   c.append(det)}
+  const f=el("div",null,"row");f.style.marginTop="12px";f.append(del(()=>put("events",id,null)));if(admin)c.append(f);ev.append(c)}
+ const box=$("members");box.textContent="";
+ for(const[k,name]of Object.entries(T)){
+  const c=el("div",null,"card");c.append(el("h2",name));
+  const ms=Object.entries(D.members).filter(m=>m[1].team===k);
+  if(!ms.length)c.append(el("p","Niciun membru încă.","mu"));
+  for(const[id,m]of ms){const r=el("div",null,"row"),n=el("span",m.name);n.style.flex=1;r.style.marginTop="8px";r.append(n);if(admin)r.append(del(()=>put("members",id,null)));c.append(r)}
+  box.append(c)}
+}
+["📅 Programări","👥 Echipe","💬 Chat"].forEach((t,i)=>$("nav").append(el("button",t,i?"":"pri",()=>{
+ [0,1,2].forEach(j=>{$("p"+j).hidden=i!==j;$("nav").children[j].className=i===j?"pri":""});if(i===2)$("chat").scrollTop=$("chat").scrollHeight})));
+for(const[k,n]of Object.entries(T)){const o=el("option",n);o.value=k;$("mt").append(o);$("pt").append(o.cloneNode(true))}
+$("cb").onclick=send;$("ct").onkeydown=e=>{if(e.key==="Enter")send()};
+$("pb").onclick=async()=>{const n=$("pn").value.trim();if(n&&await put("members",uid,{name:n,team:$("pt").value}))$("msg").textContent=""};
+$("ma").onclick=async()=>{const n=$("mn").value.trim();if(n&&await put("members",nid(),{name:n,team:$("mt").value}))$("mn").value=""};
+$("ea").onclick=async()=>{const t=$("et").value.trim(),d=$("ed").value;
+ if(!t||!d){$("msg").textContent="Completează numele slujbei și data.";return}
+ if(await put("events",nid(),{title:t,date:d,time:$("eh").value})){$("et").value="";$("msg").textContent=""}};
+const buttons=[$("ma"),$("ea")];buttons.forEach(b=>b.disabled=true);
+// Completează cu datele proiectului tău Supabase
+const SUPABASE_URL="https://tobnwuzdoxvgnstjlkcl.supabase.co";
+const SUPABASE_KEY="sb_publishable_0PFCOoLTXg4rxx6sLGesiw_cMXT0fid";
+const listeners={};
+async function start(sb){
+ async function load(){
+  let rows=[];
+  for(let i=0;;i+=1000){const{data,error}=await sb.from("docs").select("*").order("col").order("id").range(i,i+999);
+   if(error){$("msg").textContent="Nu pot încărca datele.";return}rows=rows.concat(data);if(data.length<1000)break}
+  for(const c in listeners)listeners[c]({docs:rows.filter(x=>x.col===c).map(x=>({id:x.id,data:()=>x.data}))})}
+ const check=({error,data})=>{if(error||!data.length)throw error||new Error("refuzat");load()};
+ db={doc:p=>{const[col,id]=p.split("/");return{
+   set:async v=>check(await sb.from("docs").upsert({col,id,data:v}).select()),
+   delete:async()=>check(await sb.from("docs").delete().match({col,id}).select())}},
+  collection:c=>({onSnapshot:f=>listeners[c]=f})};
+ admin=!!(await sb.rpc("is_admin")).data;
+ document.querySelectorAll(".adm").forEach(x=>x.hidden=!admin);
+ buttons.forEach(x=>x.disabled=false);$("msg").textContent="";
+ for(const c in D)db.collection(c).onSnapshot(s=>{D[c]={};s.docs.forEach(x=>D[c][x.id]=x.data());ready[c]=true;draw()});
+ sb.channel("docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},load).subscribe();
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+ load()}
+(async()=>{
+ if(!SUPABASE_URL.startsWith("https")){$("login").hidden=false;$("lm").textContent="Aplicația nu este încă configurată.";$("lb").disabled=true;return}
+ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ $("lb").onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$("le").value.trim(),password:$("lp").value});
+  if(error)$("lm").textContent="Email sau parolă greșită.";else location.reload()};
+ $("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
+ const{data:{session}}=await sb.auth.getSession();
+ if(!session){$("login").hidden=false;return}
+ uid=session.user.id;$("app").hidden=false;start(sb)})();
+</script></body></html>
