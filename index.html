@@ -76,7 +76,7 @@ function drawChat(){
  const all=Object.entries(D.chat).flatMap(([u,d])=>(d.list||[]).map(m=>({...m,u}))).sort((a,b)=>a.at-b.at);
  if(!all.length)box.append(el("p","Niciun mesaj încă.","mu"));
  for(const m of all){const d=el("div");d.style.marginBottom="10px";
-  d.append(el("div",(D.members[m.u]?.name||"Fără profil")+" · "+new Date(m.at).toLocaleString("ro-RO",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),"mu"),el("div",m.text));box.append(d)}
+  d.append(el("div",(D.members[m.u]?.name||"Fără profil")+" · "+new Date(m.at).toLocaleString("ro-RO",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),"mu"),el("div",m.text));if(m.u===uid||admin)d.append(el("button","🗑️ Șterge","mu",()=>{if(!confirm("Ștergi mesajul?"))return;const l=(D.chat[m.u]?.list||[]).filter(x=>x.at!==m.at);put("chat",m.u,l.length?{list:l}:null)}));box.append(d)}
  if(low)box.scrollTop=box.scrollHeight;
  const ok=D.members[uid]&&(!db||ready.chat);$("cb").disabled=!ok||sending;
  $("cm").textContent=ok?"":"Salvează-ți profilul ca să poți scrie."}
