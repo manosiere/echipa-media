@@ -76,7 +76,7 @@ async function put(c,id,val){
  try{const r=db.doc(c+"/"+id);await(val?r.set(val):r.delete());return true}catch(e){fail();return false}}
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function del(fn){let armed=false;const b=el("button","Șterge","mu",()=>{if(armed)return fn();armed=true;b.textContent="Sigur ștergi?"});return b}
-function answer(id,v){return put("rsvp",uid,{...D.rsvp[uid],[id]:v})}
+async function answer(id,v){const old=D.rsvp[uid]?.[id];if(await put("rsvp",uid,{...D.rsvp[uid],[id]:v})&&v==="n"&&old!=="n"){const x=await window.sb.auth.getSession();fetch("/api/absent?id="+id,{method:"POST",headers:{Authorization:"Bearer "+x.data.session.access_token}})}}
 function drawChat(){
  const box=$("chat"),low=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.textContent="";
  const all=Object.entries(D.chat).flatMap(([u,d])=>(d.list||[]).map(m=>({...m,u}))).sort((a,b)=>a.at-b.at);
