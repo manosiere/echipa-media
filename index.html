@@ -44,6 +44,10 @@ button.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;p
 .cg button.has{background:#fbf5e6;border-color:#c9a24b;font-weight:700}
 .cg button.has::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#c9a24b}
 .cg button.now{text-decoration:underline}.cg button.sel{background:#1f2a44;color:#fff;border-color:#1f2a44}
+#app h1{position:relative;padding-left:76px}
+#menu{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:14px;border:1px solid #c9a24b;background:rgba(255,255,255,.08);color:#d9bd77;font-size:1.4rem;padding:0}
+#shade{position:fixed;inset:0;background:rgba(10,15,30,.5);z-index:20}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:min(86vw,340px);background:var(--bg);z-index:21;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:8px 0 30px rgba(0,0,0,.25)}
 </style></head><body><main id="login" hidden><h1>Echipa Media<small>Laudă · Sunet · Live</small></h1><div class="card row"><input id="le" type="email" placeholder="Email" autocomplete="username" style="flex:1 1 100%"><input id="lp" type="password" placeholder="Parola" autocomplete="current-password" style="flex:1 1 100%"><button class="pri" id="lb">Intră</button></div><p class="mu" id="lm"></p></main>
 <main id="app" hidden>
 <h1>Echipa Media<small>Laudă · Sunet · Live</small></h1>
@@ -130,6 +134,13 @@ function edit(id){editId=id;const e=D.events[id];
  $("et").value=e.title;$("ed").value=e.date;$("eh").value=e.time;$("ea").textContent="Salvează";cancel.hidden=false;
  $("et").scrollIntoView({behavior:"smooth",block:"center"})}
 function stopEdit(){editId=null;$("et").value="";$("ea").textContent="Adaugă";cancel.hidden=true}
+function drawer(open){$("drawer").hidden=$("shade").hidden=!open}
+function buildDrawer(){
+ const d=el("aside"),s=el("div"),b=el("button","☰");d.id="drawer";s.id="shade";b.id="menu";b.setAttribute("aria-label","Meniu");
+ b.onclick=()=>drawer(true);s.onclick=()=>drawer(false);
+ const head=el("div",null,"row"),t=el("h2","Contul meu");t.style.flex=1;head.append(t,el("button","✕",null,()=>drawer(false)));
+ d.append(head,$("prof"),$("push"),$("pmsg"),$("out").parentNode);
+ $("app").querySelector("h1").prepend(b);$("app").append(s,d);drawer(false)}
 function draw(){
  if(!listShown&&(!db||ready.lists)){listShown=true;$("ls").disabled=false;fillList()}
  drawCal();
@@ -137,7 +148,7 @@ function draw(){
  const me=D.members[uid],can=uid&&(!db||(ready.members&&ready.rsvp));
  $("pb").disabled=!can;
  $("ps").textContent=me?"👤 "+me.name+" · editează profilul":"👤 Completează profilul";
- if(!me&&can&&!profOpened){profOpened=true;$("prof").open=true}
+ if(!me&&can&&!profOpened){profOpened=true;$("prof").open=true;drawer(true)}
  if(me&&!filled){filled=true;$("pn").value=me.name;$("pt").value=me.team}
  $("pm").textContent=me?"Profil salvat ✓":can?"Completează profilul ca să poți răspunde.":"";
  const ev=$("events");ev.textContent="";
@@ -189,6 +200,7 @@ for(const[k,n]of Object.entries(T)){const o=el("option",n);o.value=k;$("lt").app
 $("lt").onchange=fillList;
 $("ls").onclick=async()=>{const items=[...new Set($("li").value.split("\n").map(x=>x.trim().replace(/\//g,"-")).filter(Boolean))];
  if(await put("lists",$("lt").value,{items})){fillList();$("lmsg").textContent="Lista a fost salvată ✓"}};
+buildDrawer();
 $("cb").onclick=send;$("ct").onkeydown=e=>{if(e.key==="Enter")send()};
 $("pb").onclick=async()=>{const n=$("pn").value.trim();if(n&&await put("members",uid,{name:n,team:$("pt").value}))$("msg").textContent=""};
 $("ma").onclick=async()=>{const n=$("mn").value.trim();if(n&&await put("members",nid(),{name:n,team:$("mt").value}))$("mn").value=""};
