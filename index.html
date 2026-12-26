@@ -85,7 +85,7 @@ async function send(){
  const t=$("ct").value.trim();if(!t||$("cb").disabled)return;
  sending=true;$("cb").disabled=true;
  const ok=await put("chat",uid,{list:[...(D.chat[uid]?.list||[]),{text:t,at:Date.now()}].slice(-50)});
- sending=false;if(ok)$("ct").value="";drawChat()}
+ sending=false;if(ok){$("ct").value="";window.sb.auth.getSession().then(x=>fetch("/api/chat",{method:"POST",headers:{Authorization:"Bearer "+x.data.session.access_token}}))}drawChat()}
 function drawNext(){
  const box=$("next");box.textContent="";
  const n=new Date(),today=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);
