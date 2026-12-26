@@ -57,6 +57,8 @@ button.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;p
 
 <section id="p1" hidden>
 <div class="card row adm" hidden><input id="mn" placeholder="Nume" style="flex:1 1 100%"><select id="mt" aria-label="Echipa"></select><button class="pri" id="ma">Adaugă membru</button></div>
+<div class="card adm" hidden><h2>✅ Liste de verificare</h2><p class="mu">Scrie câte un pas pe fiecare rând.</p>
+<select id="lt" aria-label="Echipa" style="width:100%"></select><textarea id="li" rows="7" aria-label="Pași" style="width:100%;margin:8px 0;font:inherit;padding:10px;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--tx)"></textarea><button class="pri" id="ls" disabled>Salvează lista</button><p class="mu" id="lmsg"></p></div>
 <div id="members"></div></section>
 <section id="p2" hidden><div class="card"><div id="chat" style="height:50vh;overflow-y:auto;overflow-wrap:anywhere"></div>
 <div class="row" style="margin-top:10px"><input id="ct" maxlength="500" placeholder="Scrie un mesaj" style="flex:1"><button class="pri" id="cb" disabled>Trimite</button></div><p class="mu" id="cm"></p></div></section>
@@ -67,7 +69,7 @@ const T={l:"🎵 Laudă și închinare",s:"🎚️ Sunet",v:"📹 Live"};
 const L={l:["Lista de cântări primită","Instrumente acordate","Microfoane și monitoare verificate","Repetiție făcută"],
 s:["Mixer pornit și scena încărcată","Baterii la microfoane","Soundcheck făcut","Totul oprit la final"],
 v:["Camere și baterii pregătite","Internet verificat","Sunet testat pe stream","Titlu și link live publicate","Înregistrare salvată"]};
-const D={events:{},members:{},assign:{},checks:{},rsvp:{},chat:{}};let db=null,open={},uid=null,ready={},filled=false;
+const D={events:{},members:{},assign:{},checks:{},rsvp:{},chat:{},lists:{}};let db=null,open={},uid=null,ready={},filled=false;
 const $=i=>document.getElementById(i);
 function el(tag,text,cls,fn){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
 const fail=()=>$("msg").textContent="Nu s-a putut salva. Probabil ai doar drept de vizualizare.";
@@ -120,7 +122,11 @@ function drawCal(){
  for(let n=1;n<=last;n++){const day=iso(new Date(month.getFullYear(),month.getMonth(),n));
   g.append(el("button",String(n),[dates.has(day)&&"has",day===today&&"now",day===sel&&"sel"].filter(Boolean).join(" "),()=>pick(day)))}
  box.append(top,g)}
+function listOf(k){return D.lists[k]?.items||L[k]}
+let listShown=false;
+function fillList(){$("li").value=listOf($("lt").value).join("\n");$("lmsg").textContent=""}
 function draw(){
+ if(!listShown&&(!db||ready.lists)){listShown=true;$("ls").disabled=false;fillList()}
  drawCal();
  drawChat();drawNext();
  const me=D.members[uid],can=uid&&(!db||(ready.members&&ready.rsvp));
@@ -154,10 +160,10 @@ function draw(){
     const a=D.rsvp[mid]?.[id]||(s===2?"y":s===3?"n":"");
     r.append(el("button",(s?"● ":"")+m.name+(a==="y"?" ✓":a==="n"?" ✗":""),a==="y"?"s2":a==="n"?"s3":s?"s1":"",()=>put("assign",key,s?null:{s:1})));r.lastChild.disabled=!admin;r.lastChild.classList.add("chip");r.lastChild.dataset.i=m.name.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase()}
    c.append(r);
-   const det=el("details"),ok=L[k].filter((_,i)=>D.checks[id+"_"+k+i]).length;
+   const det=el("details"),items=listOf(k),ok=items.filter(t=>D.checks[id+"_"+k+"_"+t]).length;
    det.open=!!open[id+k];det.ontoggle=()=>open[id+k]=det.open;
-   det.append(el("summary",`Listă de verificare ${ok}/${L[k].length}`,"mu"));
-   L[k].forEach((t,i)=>{const key=id+"_"+k+i,lb=el("label",null,"c"),x=el("input");x.type="checkbox";x.checked=!!D.checks[key];
+   det.append(el("summary",`Listă de verificare ${ok}/${items.length}`,"mu"));
+   items.forEach(t=>{const key=id+"_"+k+"_"+t,lb=el("label",null,"c"),x=el("input");x.type="checkbox";x.checked=!!D.checks[key];
     x.onchange=()=>put("checks",key,x.checked?{d:true}:null);lb.append(x,el("span",t));det.append(lb)});
    c.append(det)}
   const f=el("div",null,"row");f.style.marginTop="12px";f.append(del(()=>put("events",id,null)));if(admin)c.append(f);ev.append(c)}
@@ -172,6 +178,10 @@ function draw(){
 ["📅 Slujbe","👥 Echipe","💬 Chat"].forEach((t,i)=>$("nav").append(el("button",t,i?"":"pri",()=>{
  [0,1,2].forEach(j=>{$("p"+j).hidden=i!==j;$("nav").children[j].className=i===j?"pri":""});if(i===2)$("chat").scrollTop=$("chat").scrollHeight})));
 for(const[k,n]of Object.entries(T)){const o=el("option",n);o.value=k;$("mt").append(o);$("pt").append(o.cloneNode(true))}
+for(const[k,n]of Object.entries(T)){const o=el("option",n);o.value=k;$("lt").append(o)}
+$("lt").onchange=fillList;
+$("ls").onclick=async()=>{const items=[...new Set($("li").value.split("\n").map(x=>x.trim().replace(/\//g,"-")).filter(Boolean))];
+ if(await put("lists",$("lt").value,{items})){fillList();$("lmsg").textContent="Lista a fost salvată ✓"}};
 $("cb").onclick=send;$("ct").onkeydown=e=>{if(e.key==="Enter")send()};
 $("pb").onclick=async()=>{const n=$("pn").value.trim();if(n&&await put("members",uid,{name:n,team:$("pt").value}))$("msg").textContent=""};
 $("ma").onclick=async()=>{const n=$("mn").value.trim();if(n&&await put("members",nid(),{name:n,team:$("mt").value}))$("mn").value=""};
