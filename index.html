@@ -55,7 +55,7 @@ button.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;p
 
 <div id="next"></div><button id="push" style="width:100%;margin-top:12px">🔔 Permite notificări</button><p class="mu" id="pmsg"></p><details class="card" id="prof"><summary id="ps">Profilul meu</summary><div class="row" style="margin-top:8px"><input id="pn" placeholder="Numele tău" style="flex:1 1 100%"><select id="pt" aria-label="Echipa mea"></select><button class="pri" id="pb" disabled>Salvează profilul</button></div><p class="mu" id="pm"></p></details>
 <section id="p0">
-<div class="card row adm" hidden><input id="et" placeholder="Slujbă (ex. Duminică dimineața)" style="flex:1 1 100%"><input id="ed" type="date" aria-label="Data"><input id="eh" type="time" value="10:00" aria-label="Ora"><button class="pri" id="ea">Adaugă</button></div>
+<div class="card row adm" hidden><input id="et" placeholder="Numele programului (ex. Duminică dimineața)" style="flex:1 1 100%"><input id="ed" type="date" aria-label="Data"><input id="eh" type="time" value="10:00" aria-label="Ora"><button class="pri" id="ea">Adaugă</button></div>
 <p class="mu adm" hidden>Apasă pe un nume ca să îl programezi (●) sau să îl scoți. ✓ vine, ✗ nu vine.</p>
 <div id="cal" class="card"></div><div id="events"></div></section>
 
@@ -109,7 +109,7 @@ function drawNext(){
 let profOpened=false;
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 let sel=iso(new Date()),month=new Date(new Date().getFullYear(),new Date().getMonth(),1),picked=false;
-function pick(day){picked=true;sel=day;month=new Date(+day.slice(0,4),+day.slice(5,7)-1,1);if(!editId)$("ed").value=day;draw()}
+function pick(day){picked=true;sel=day;month=new Date(+day.slice(0,4),+day.slice(5,7)-1,1);if(editId)stopEdit();formOpen=!Object.values(D.events).some(e=>e.date===day);draw()}
 function drawCal(){
  const today=iso(new Date()),dates=new Set(Object.values(D.events).map(e=>e.date));
  if(!picked&&dates.size){picked=true;const next=[...dates].filter(d=>d>=today).sort()[0];
@@ -131,7 +131,7 @@ let listShown=false;
 function fillList(){$("li").value=listOf($("lt").value).join("\n");$("lmsg").textContent=""}
 let editId=null;
 function edit(id){editId=id;const e=D.events[id];
- $("et").value=e.title;$("ed").value=e.date;$("eh").value=e.time;$("ea").textContent="Salvează";cancel.hidden=false;
+ $("et").value=e.title;$("ed").value=e.date;$("eh").value=e.time;$("ea").textContent="Salvează";formOpen=true;draw();
  $("et").scrollIntoView({behavior:"smooth",block:"center"})}
 function stopEdit(){editId=null;$("et").value="";$("ea").textContent="Adaugă";cancel.hidden=true}
 function drawer(open){$("drawer").hidden=$("shade").hidden=!open}
@@ -141,7 +141,14 @@ function buildDrawer(){
  const head=el("div",null,"row"),t=el("h2","Contul meu");t.style.flex=1;head.append(t,el("button","✕",null,()=>drawer(false)));
  d.append(head,$("prof"),$("push"),$("pmsg"),$("out").parentNode);
  $("app").querySelector("h1").prepend(b);$("app").append(s,d);drawer(false)}
+let formOpen=false;
+function drawForm(){
+ const f=$("et").parentNode,more=$("more"),day=new Date(sel+"T12:00").toLocaleDateString("ro-RO",{day:"numeric",month:"long"});
+ f.hidden=!admin||!formOpen;$("ed").hidden=!editId;if(!editId)$("ed").value=sel;
+ $("ft").textContent=editId?"Editează programul":"Program nou · "+day;$("ea").nextSibling.hidden=false;
+ more.hidden=!admin||formOpen||!Object.values(D.events).some(e=>e.date===sel)}
 function draw(){
+ drawForm();
  if(!listShown&&(!db||ready.lists)){listShown=true;$("ls").disabled=false;fillList()}
  drawCal();
  drawChat();drawNext();
@@ -204,10 +211,13 @@ buildDrawer();
 $("cb").onclick=send;$("ct").onkeydown=e=>{if(e.key==="Enter")send()};
 $("pb").onclick=async()=>{const n=$("pn").value.trim();if(n&&await put("members",uid,{name:n,team:$("pt").value}))$("msg").textContent=""};
 $("ma").onclick=async()=>{const n=$("mn").value.trim();if(n&&await put("members",nid(),{name:n,team:$("mt").value}))$("mn").value=""};
-const cancel=el("button","Anulează",null,()=>stopEdit());cancel.hidden=true;$("ea").after(cancel);
+const cancel=el("button","Anulează",null,()=>{stopEdit();formOpen=false;draw()});
+const form=$("et").parentNode,ft=el("h2");ft.id="ft";ft.style.flex="1 1 100%";form.prepend(ft);form.classList.remove("adm");form.hidden=true;
+const more=el("button","+ Adaugă alt program","pri",()=>{formOpen=true;draw()});more.id="more";more.hidden=true;more.style.cssText="width:100%;margin-top:12px";
+$("events").after(more,form);cancel.hidden=true;$("ea").after(cancel);
 $("ea").onclick=async()=>{const t=$("et").value.trim(),d=$("ed").value,time=$("eh").value;
  if(!t||!d||!time){alert("Completează numele slujbei, data și ora.");return}
- if(await put("events",editId||nid(),{...(editId?D.events[editId]:{}),title:t,date:d,time})){stopEdit();pick(d)}};
+ if(await put("events",editId||nid(),{...(editId?D.events[editId]:{}),title:t,date:d,time})){stopEdit();pick(d);formOpen=false;draw()}};
 const buttons=[$("ma"),$("ea")];buttons.forEach(b=>b.disabled=true);
 // Completează cu datele proiectului tău Supabase
 const SUPABASE_URL="https://tobnwuzdoxvgnstjlkcl.supabase.co";
